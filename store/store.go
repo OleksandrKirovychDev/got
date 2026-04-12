@@ -26,10 +26,9 @@ func Read(rootPath, hash string) ([]byte, error) {
 	if len(hash) < 3 {
 		return nil, fmt.Errorf("invalid hash: %s", hash)
 	}
-	
+
 	dir := filepath.Join(rootPath, hash[:2])
 	filename := filepath.Join(dir, hash[2:])
 
 	return os.ReadFile(filename)
 }
-

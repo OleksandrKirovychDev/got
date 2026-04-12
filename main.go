@@ -60,7 +60,7 @@ func hashObject(filePath string) {
 
 	blob := &object.Blob{Data: data}
 	hash := object.Hash(blob)
-	
+
 	err = store.Write(".got/objects", hash, object.Envelope(blob))
 
 	if err != nil {
