@@ -8,8 +8,8 @@ import (
 
 func Write(rootPath, hash string, data []byte) error {
 	if len(hash) < 3 {
-        return fmt.Errorf("invalid hash: %s", hash)
-    }
+		return fmt.Errorf("invalid hash: %s", hash)
+	}
 
 	dir := filepath.Join(rootPath, hash[:2])
 
@@ -24,8 +24,8 @@ func Write(rootPath, hash string, data []byte) error {
 
 func Read(rootPath, hash string) ([]byte, error) {
 	if len(hash) < 3 {
-        return nil, fmt.Errorf("invalid hash: %s", hash)
-    }
+		return nil, fmt.Errorf("invalid hash: %s", hash)
+	}
 	
 	dir := filepath.Join(rootPath, hash[:2])
 	filename := filepath.Join(dir, hash[2:])
