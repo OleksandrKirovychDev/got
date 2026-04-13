@@ -42,3 +42,28 @@ func ParseEnvelope(data []byte) (objType string, content []byte, err error) {
 
 	return parts[0], content, nil
 }
+
+func ParseTree(data []byte) (*Tree, error) {
+	lines := bytes.Split(data, []byte{'\n'})
+	entries := make([]TreeEntry, len(lines))
+
+	for _, line := range lines {
+		if len(line) == 0 {
+			continue
+		}
+
+		parts := bytes.SplitN(line, []byte{0}, 3)
+
+		if len(parts) != 3 {
+			return nil, fmt.Errorf("invalid tree entry: %s", line)
+		}
+
+		entries = append(entries, TreeEntry{
+			Mode: string(parts[0]),
+			Hash: string(parts[1]),
+			Name: string(parts[2]),
+		})
+	}
+
+	return &Tree{Entries: entries}, nil
+}

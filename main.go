@@ -2,7 +2,9 @@ package main
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
+	"path/filepath"
 
 	"github.com/OleksandrKirovychDev/got/object"
 	"github.com/OleksandrKirovychDev/got/store"
@@ -31,6 +33,14 @@ func main() {
 			os.Exit(1)
 		}
 		catObject(os.Args[2])
+	case "write-tree":
+		writeTree()
+	case "cat-tree":
+		if len(os.Args) < 3 {
+			fmt.Fprintln(os.Stderr, "usage: got cat-tree <hash>")
+			os.Exit(1)
+		}
+		catTree(os.Args[2])
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command: %s\n", command)
 		os.Exit(1)
@@ -86,5 +96,96 @@ func catObject(hash string) {
 		os.Exit(1)
 	}
 
+	if objType != "blob" {
+		fmt.Fprintf(os.Stderr, "error: object %s is not a blob\n", hash)
+		os.Exit(1)
+	}
+
 	fmt.Printf("type: %s\n%s", objType, content)
+}
+
+func writeTree() {
+	entries := []object.TreeEntry{}
+	rootDir := "."
+
+	err := filepath.WalkDir(rootDir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		if path == ".got" {
+			return fs.SkipDir
+		}
+
+		if d.IsDir() {
+			return nil
+		}
+
+		data, err := os.ReadFile(path)
+
+		if err != nil {
+			return err
+		}
+
+		blob := &object.Blob{Data: data}
+		hash := object.Hash(blob)
+
+		err = store.Write(".got/objects", hash, object.Envelope(blob))
+		if err != nil {
+			return err
+		}
+
+		entries = append(entries, object.TreeEntry{Hash: hash, Name: path, Mode: "blob"})
+
+		return nil
+	})
+
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+
+	tree := &object.Tree{Entries: entries}
+	treeHash := object.Hash(tree)
+
+	err = store.Write(".got/objects", treeHash, object.Envelope(tree))
+
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+
+	fmt.Println(treeHash)
+}
+
+func catTree(hash string) {
+	raw, err := store.Read(".got/objects", hash)
+
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+
+	objType, content, err := object.ParseEnvelope(raw)
+
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+
+	if objType != "tree" {
+		fmt.Fprintf(os.Stderr, "error: object %s is not a tree\n", hash)
+		os.Exit(1)
+	}
+
+	parsedTree, err := object.ParseTree(content)
+
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+
+	for _, e := range parsedTree.Entries {
+		fmt.Printf("%s %s %s\n", e.Mode, e.Hash, e.Name)
+	}
 }
