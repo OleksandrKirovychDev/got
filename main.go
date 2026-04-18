@@ -5,8 +5,10 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/OleksandrKirovychDev/got/object"
+	"github.com/OleksandrKirovychDev/got/ref"
 	"github.com/OleksandrKirovychDev/got/store"
 )
 
@@ -41,6 +43,19 @@ func main() {
 			os.Exit(1)
 		}
 		catTree(os.Args[2])
+	case "commit":
+		msg := ""
+		for i, arg := range os.Args {
+			if arg == "-m" && i + 1 < len(os.Args) {
+				msg = os.Args[i + 1]
+			}
+		}
+
+		if msg == "" {
+			fmt.Fprintln(os.Stderr, "usage: got commit -m <message>")
+			os.Exit(1)
+		}
+		commit(msg)
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command: %s\n", command)
 		os.Exit(1)
@@ -96,15 +111,15 @@ func catObject(hash string) {
 		os.Exit(1)
 	}
 
-	if objType != "blob" {
-		fmt.Fprintf(os.Stderr, "error: object %s is not a blob\n", hash)
+	if objType != "blob" && objType != "commit" {
+		fmt.Fprintf(os.Stderr, "error: object %s is not a blob or commit\n", hash)
 		os.Exit(1)
 	}
 
 	fmt.Printf("type: %s\n%s", objType, content)
 }
 
-func writeTree() {
+func writeTree() (string, error) {
 	entries := []object.TreeEntry{}
 	rootDir := "."
 
@@ -156,6 +171,8 @@ func writeTree() {
 	}
 
 	fmt.Println(treeHash)
+
+	return treeHash, nil
 }
 
 func catTree(hash string) {
@@ -188,4 +205,48 @@ func catTree(hash string) {
 	for _, e := range parsedTree.Entries {
 		fmt.Printf("%s %s %s\n", e.Mode, e.Hash, e.Name)
 	}
+}
+
+func commit(message string) {
+	treeHash, err := writeTree()
+
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+
+	parentHash, err := ref.GetHead(".got")
+
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+
+	author := os.Getenv("GOT_AUTHOR")
+
+	if author == "" {
+		author = "anonymous"
+	}
+	
+	commit := &object.Commit{
+		TreeHash: treeHash,
+		ParentHash: parentHash,
+		Author: author,
+		Timestamp: time.Now().Unix(),
+		Message: message,
+	}
+
+	commitHash := object.Hash(commit)
+
+	if err := store.Write(".got/objects", commitHash, object.Envelope(commit)); err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+
+	if err := ref.SetHead(".got", commitHash); err != nil {
+		fmt.Fprintf(os.Stderr, "error: %v\n", err)
+		os.Exit(1)
+	}
+
+	fmt.Printf("committed as %s\n", commitHash)
 }

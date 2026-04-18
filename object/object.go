@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"strconv"
 	"strings"
 )
 
@@ -66,4 +67,51 @@ func ParseTree(data []byte) (*Tree, error) {
 	}
 
 	return &Tree{Entries: entries}, nil
+}
+
+func ParseCommit(data []byte) (*Commit, error) {
+	headerPart, message, ok := bytes.Cut(data, []byte("\n\n"))
+
+	if !ok {
+		return nil, fmt.Errorf("invalid commit: no header/message separator")
+	}
+
+	commit := &Commit{Message: string(message)}
+
+	for _, line := range bytes.Split(headerPart, []byte("\n")) {
+		if len(line) == 0 {
+			continue
+		}
+
+		key, value, ok := bytes.Cut(line, []byte{' '})
+
+		if !ok {
+			return nil, fmt.Errorf("invalid commit header %s", line)
+		}
+
+		switch string(key) {
+		case "tree": 
+			commit.TreeHash = string(value)
+		case "parent":
+			commit.ParentHash = string(value)
+		case "author":
+			commit.Author = string(value)
+		case "timestamp":
+			timestamp, err := strconv.ParseInt(string(value), 10, 64)
+
+			if err != nil {
+				return nil, fmt.Errorf("invalid timestamp %s", value)
+			}
+
+			commit.Timestamp = timestamp
+		default:
+			return nil, fmt.Errorf("unknown header %s", key)
+		}
+	}
+
+	if commit.TreeHash == "" {
+		return nil, fmt.Errorf("missing tree")
+	}
+
+	return commit, nil
 }
