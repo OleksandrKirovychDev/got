@@ -46,7 +46,7 @@ func ParseEnvelope(data []byte) (objType string, content []byte, err error) {
 
 func ParseTree(data []byte) (*Tree, error) {
 	lines := bytes.Split(data, []byte{'\n'})
-	entries := make([]TreeEntry, len(lines))
+	entries := make([]TreeEntry, 0, len(lines))
 
 	for _, line := range lines {
 		if len(line) == 0 {
@@ -90,7 +90,7 @@ func ParseCommit(data []byte) (*Commit, error) {
 		}
 
 		switch string(key) {
-		case "tree": 
+		case "tree":
 			commit.TreeHash = string(value)
 		case "parent":
 			commit.ParentHash = string(value)

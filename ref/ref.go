@@ -6,18 +6,17 @@ import (
 	"strings"
 )
 
-
 func GetHead(rootPath string) (string, error) {
 	dir := filepath.Join(rootPath)
 	fileName := filepath.Join(dir, "HEAD")
 	val, err := os.ReadFile(fileName)
-	
-	 if err != nil {
-        if os.IsNotExist(err) {
-            return "", nil 
-        }
-        return "", err
-    }
+
+	if err != nil {
+		if os.IsNotExist(err) {
+			return "", nil
+		}
+		return "", err
+	}
 
 	return strings.TrimSpace(string(val)), nil
 }

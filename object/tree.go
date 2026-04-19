@@ -18,7 +18,7 @@ func (t *Tree) Type() string {
 
 func (t *Tree) Serialize() []byte {
 	var buf []byte
-	var sortedEntries []TreeEntry
+	sortedEntries := make([]TreeEntry, len(t.Entries))
 	copy(sortedEntries, t.Entries)
 
 	sort.Slice(sortedEntries, func(i, j int) bool {
