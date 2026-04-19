@@ -7,19 +7,33 @@ import (
 
 	"github.com/OleksandrKirovychDev/got/object"
 	"github.com/OleksandrKirovychDev/got/store"
+	"github.com/OleksandrKirovychDev/got/workspace"
 )
 
 func WriteTree() (string, error) {
 	entries := []object.TreeEntry{}
 	rootDir := "."
 
-	err := filepath.WalkDir(rootDir, func(path string, d fs.DirEntry, err error) error {
+	ignore, err := workspace.LoadIgnore(rootDir)
+
+	if err != nil {
+		return "", err
+	}
+
+	err = filepath.WalkDir(rootDir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 
 		if path == GotDir {
 			return fs.SkipDir
+		}
+
+		if path != rootDir && ignore.Match(path) {
+			if d.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
 		}
 
 		if d.IsDir() {

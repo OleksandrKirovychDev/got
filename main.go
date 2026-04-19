@@ -59,6 +59,22 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Printf("committed as: %s\n", hash)
+	case "log":
+		result, err := commands.Log()
+
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Print(result)
+	case "checkout":
+		result, err := commands.Checkout(os.Args)
+
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println(result)
 	default:
 		fmt.Fprintf(os.Stderr, "unknown command: %s\n", command)
 		os.Exit(1)
